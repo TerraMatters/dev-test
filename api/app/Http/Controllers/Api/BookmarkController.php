@@ -67,6 +67,14 @@ class BookmarkController extends Controller
         // Let the database do the filtering and pagination instead of loading all bookmarks into memory.
         $query = Bookmark::query()->with('tags');
 
+        // Archived bookmarks are hidden from the normal list.
+        //can reverse it
+        if ($request->boolean('archived')) {
+            $query->whereNotNull('archived_at');
+        } else {
+            $query->whereNull('archived_at');
+        }
+
         if ($request->filled('search')) {
             $needle = (string) $request->input('search');
 
@@ -98,5 +106,21 @@ class BookmarkController extends Controller
                 'last_page' => $bookmarks->lastPage(),
             ],
         ]);
+    }
+
+    public function archive(Bookmark $bookmark): JsonResponse
+    {
+        $bookmark->archived_at = now();
+        $bookmark->save();
+
+        return response()->json(new BookmarkResource($bookmark->load('tags')));
+    }
+
+    public function unarchive(Bookmark $bookmark): JsonResponse
+    {
+        $bookmark->archived_at = null;
+        $bookmark->save();
+
+        return response()->json(new BookmarkResource($bookmark->load('tags')));
     }
 }

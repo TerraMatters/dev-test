@@ -19,6 +19,7 @@ class Bookmark extends Model
     {
         return [
             'is_pinned' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 
