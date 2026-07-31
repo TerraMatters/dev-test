@@ -9,15 +9,15 @@ use Illuminate\Http\JsonResponse;
 
 class TagController extends Controller
 {
-    /**
-     * The sidebar tag list.
-     *
-     * `bookmarks_count` is read straight off the tags table -- it is a
-     * denormalised counter maintained by whoever writes to the pivot table.
-     */
     public function index(): JsonResponse
     {
-        $tags = Tag::query()->orderBy('name')->get();
+        // Recompute each tag's count live, excluding archived bookmarks,
+        // so the sidebar stays correct the moment something is archived.
+        $tags = Tag::query()
+            ->select(['id', 'name', 'slug'])
+            ->withCount(['bookmarks as bookmarks_count' => fn ($q) => $q->whereNull('archived_at')])
+            ->orderBy('name')
+            ->get();
 
         return response()->json([
             'data' => TagResource::collection($tags),
