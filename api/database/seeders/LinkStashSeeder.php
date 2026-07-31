@@ -156,6 +156,7 @@ class LinkStashSeeder extends Seeder
                 $pivotRows[] = ['bookmark_id' => $id, 'tag_id' => $tagId];
             }
 
+            // Insert bookmarks before their bookmark_tag rows to satisfy the foreign key.
             if (count($bookmarkRows) >= 500) {
                 DB::table('bookmarks')->insert($bookmarkRows);
                 $bookmarkRows = [];
