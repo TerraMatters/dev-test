@@ -159,9 +159,6 @@ class LinkStashSeeder extends Seeder
             if (count($bookmarkRows) >= 500) {
                 DB::table('bookmarks')->insert($bookmarkRows);
                 $bookmarkRows = [];
-            }
-
-            if (count($pivotRows) >= 1000) {
                 DB::table('bookmark_tag')->insert($pivotRows);
                 $pivotRows = [];
             }
