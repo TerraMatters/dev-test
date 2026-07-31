@@ -20,9 +20,11 @@ class BookmarkController extends Controller
      *   ?tag=     tag slug
      *   ?page=    1-based page number
      */
+
+    /**
     public function index(Request $request): JsonResponse
     {
-        $bookmarks = Bookmark::query()->with('tags')->get();
+        $query = Bookmark::query()->with('tags');
 
         if ($request->filled('search')) {
             $needle = mb_strtolower((string) $request->input('search'));
@@ -56,6 +58,44 @@ class BookmarkController extends Controller
                 'per_page' => self::PER_PAGE,
                 'total' => $total,
                 'last_page' => max(1, (int) ceil($total / self::PER_PAGE)),
+            ],
+        ]);
+    }
+    */
+    public function index(Request $request): JsonResponse
+    {
+        // Let the database do the filtering and pagination instead of loading all bookmarks into memory.
+        $query = Bookmark::query()->with('tags');
+
+        if ($request->filled('search')) {
+            $needle = (string) $request->input('search');
+
+            // Wrap the OR so it stays isolated from the tag filter.
+            $query->where(function ($q) use ($needle) {
+                $q->where('title', 'like', "%{$needle}%")
+                  ->orWhere('url', 'like', "%{$needle}%");
+            });
+        }
+
+        if ($request->filled('tag')) {
+            $slug = (string) $request->input('tag');
+
+            $query->whereHas('tags', fn ($q) => $q->where('slug', $slug));
+        }
+
+        // pinned frist, then newest first. This is the same order as the default sort in the UI.
+        $bookmarks = $query
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('created_at')
+            ->paginate(self::PER_PAGE);
+
+        return response()->json([
+            'data' => BookmarkResource::collection($bookmarks->items()),
+            'meta' => [
+                'current_page' => $bookmarks->currentPage(),
+                'per_page' => $bookmarks->perPage(),
+                'total' => $bookmarks->total(),
+                'last_page' => $bookmarks->lastPage(),
             ],
         ]);
     }
