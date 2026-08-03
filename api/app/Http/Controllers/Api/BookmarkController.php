@@ -22,7 +22,10 @@ class BookmarkController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $bookmarks = Bookmark::query()->with('tags')->get();
+        $bookmarks = Bookmark::query()->with('tags')->when($request->filled('archived'), 
+                                                            fn ($q) => $q->whereNotNull('archived_at'),
+                                                            fn ($q) => $q->whereNull('archived_at'),
+                                                        )->orderByDesc('is_pinned')->latest('created_at')->get();
 
         if ($request->filled('search')) {
             $needle = mb_strtolower((string) $request->input('search'));
@@ -36,9 +39,7 @@ class BookmarkController extends Controller
         if ($request->filled('tag')) {
             $slug = (string) $request->input('tag');
 
-            $bookmarks = $bookmarks->filter(
-                fn (Bookmark $bookmark) => $bookmark->tags->contains('slug', $slug)
-            );
+            $bookmarks = $bookmarks->filter(fn (Bookmark $bookmark) => $bookmark->tags->contains('slug', $slug));
         }
 
         $total = $bookmarks->count();
@@ -46,7 +47,6 @@ class BookmarkController extends Controller
 
         $items = $bookmarks
             ->forPage($page, self::PER_PAGE)
-            ->sortByDesc('created_at')
             ->values();
 
         return response()->json([
@@ -59,4 +59,19 @@ class BookmarkController extends Controller
             ],
         ]);
     }
+
+    public function archive(Bookmark $bookmark): JsonResponse
+    {
+        $bookmark->archive();
+
+        return response()->json(new BookmarkResource($bookmark));
+    }
+
+    public function unarchive(Bookmark $bookmark): JsonResponse
+    {
+        $bookmark->unarchive();
+
+        return response()->json(new BookmarkResource($bookmark));
+    }
+
 }

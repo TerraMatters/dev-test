@@ -15,6 +15,7 @@ return new class extends Migration
             $table->string('domain')->nullable();
             $table->text('description')->nullable();
             $table->boolean('is_pinned')->default(false);
+            $table->datetime(null)->nullable();
             $table->timestamps();
 
             $table->index('created_at');

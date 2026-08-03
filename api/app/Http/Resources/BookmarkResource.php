@@ -21,6 +21,7 @@ class BookmarkResource extends JsonResource
             'is_pinned' => (bool) $this->is_pinned,
             'created_at' => $this->created_at?->toIso8601String(),
             'tags' => TagResource::collection($this->whenLoaded('tags')),
+            'archived_at'=> $this->archived_at,
         ];
     }
 }

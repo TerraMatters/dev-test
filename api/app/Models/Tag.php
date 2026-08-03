@@ -22,6 +22,6 @@ class Tag extends Model
 
     public function bookmarks(): BelongsToMany
     {
-        return $this->belongsToMany(Bookmark::class);
+        return $this->belongsToMany(Bookmark::class)->whereNull('archived_at');
     }
 }
