@@ -101,15 +101,10 @@ docker compose exec api php artisan test
 People want to get old links out of the way without deleting them. There are no
 tests for this one; the spec below is the spec.
 
-1. A bookmark can be **archived** and **unarchived**. Archiving records *when* it
-   happened — we want to be able to see that later.
-2. Archived bookmarks do not show up in the normal list. `GET /api/bookmarks`
-   with `?archived=1` returns only the archived ones.
-3. **The tag counts in the sidebar must not include archived bookmarks.** They
-   are expected to be correct immediately after an archive or unarchive — not on
-   the next deploy, not after a nightly job.
-4. In the UI: an archive control on each bookmark, and a way to see the archived
-   ones. The tag counts should visibly react.
+1. A bookmark can be **archived** and **unarchived**. Archiving records *when* it happened — we want to be able to see that later.
+2. Archived bookmarks do not show up in the normal list. `GET /api/bookmarks` with `?archived=1` returns only the archived ones.
+3. **The tag counts in the sidebar must not include archived bookmarks.** They are expected to be correct immediately after an archive or unarchive — not on the next deploy, not after a nightly job.
+4. In the UI: an archive control on each bookmark, and a way to see the archived ones. The tag counts should visibly react.
 
 If you are running short, do points 1–3 properly and leave the UI half-done
 rather than the other way round. Say so in `DECISIONS.md`.
