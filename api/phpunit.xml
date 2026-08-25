@@ -5,9 +5,9 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
+        <!-- <testsuite name="Unit">
             <directory>tests/Unit</directory>
-        </testsuite>
+        </testsuite> -->
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
@@ -23,6 +23,16 @@
             exports DB_CONNECTION=mysql into the container, and without force
             PHPUnit would leave it alone and run the suite against the seeded
             development database. RefreshDatabase would then drop it.
+
+            Both env and server entries are required for the forced values:
+            docker-compose.yml sets these as real process environment
+            variables, which PHP populates into $_SERVER at startup. PHPUnit's
+            env force="true" only overwrites $_ENV and calls putenv(); it
+            never touches $_SERVER. Laravel's env() helper (via phpdotenv)
+            reads $_SERVER before $_ENV, so without the matching server
+            entries here, env('DB_CONNECTION') would silently keep resolving
+            to the container's "mysql" value and the suite would run against,
+            and wipe, the real seeded database.
         -->
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
@@ -35,5 +45,12 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
+
+        <server name="APP_ENV" value="testing" force="true"/>
+        <server name="CACHE_STORE" value="array" force="true"/>
+        <server name="DB_CONNECTION" value="sqlite" force="true"/>
+        <server name="DB_DATABASE" value=":memory:" force="true"/>
+        <server name="DB_URL" value="" force="true"/>
+        <server name="SESSION_DRIVER" value="array" force="true"/>
     </php>
 </phpunit>

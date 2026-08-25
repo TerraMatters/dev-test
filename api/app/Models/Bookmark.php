@@ -13,12 +13,14 @@ class Bookmark extends Model
         'domain',
         'description',
         'is_pinned',
+        'archived_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_pinned' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 

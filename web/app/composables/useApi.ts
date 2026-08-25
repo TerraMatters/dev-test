@@ -27,6 +27,7 @@ export interface Bookmark {
   domain: string | null
   description: string | null
   is_pinned: boolean
+  archived_at: string | null
   created_at: string
   tags: Tag[]
 }
