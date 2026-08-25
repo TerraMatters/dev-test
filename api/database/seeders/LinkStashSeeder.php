@@ -66,7 +66,7 @@ class LinkStashSeeder extends Seeder
 
             return;
         }
-
+        DB::transaction(function () {
         mt_srand(20260105);
 
         $this->command?->info('Seeding tags...');
@@ -77,33 +77,34 @@ class LinkStashSeeder extends Seeder
 
         $this->command?->info('Recomputing denormalised tag counters...');
         $this->recountTags();
+        });
 
         $this->summarise();
+        $this->recountTags();
     }
-
+    
+   
     /**
      * @return array<int, int>
      */
     private function seedTags(): array
-    {
-        $now = date('Y-m-d H:i:s', self::NEWEST_AT);
+{
+    $now = date('Y-m-d H:i:s', self::NEWEST_AT);
 
-        $rows = [];
-
-        foreach (self::TAGS as $name) {
-            $rows[] = [
+    foreach (self::TAGS as $name) {
+        DB::table('tags')->updateOrInsert(
+            ['slug' => strtolower(str_replace([' ', '+'], ['-', 'plus'], $name))],
+            [
                 'name' => $name,
-                'slug' => strtolower(str_replace([' ', '+'], ['-', 'plus'], $name)),
                 'bookmarks_count' => 0,
                 'created_at' => $now,
                 'updated_at' => $now,
-            ];
-        }
-
-        DB::table('tags')->insert($rows);
-
-        return DB::table('tags')->orderBy('id')->pluck('id')->all();
+            ]
+        );
     }
+
+    return DB::table('tags')->orderBy('id')->pluck('id')->all();
+}
 
     /**
      * @param  array<int, int>  $tagIds
@@ -157,14 +158,21 @@ class LinkStashSeeder extends Seeder
             }
 
             if (count($bookmarkRows) >= 500) {
-                DB::table('bookmarks')->insert($bookmarkRows);
-                $bookmarkRows = [];
-            }
+    DB::table('bookmarks')->insert($bookmarkRows);
+    $bookmarkRows = [];
+}
 
-            if (count($pivotRows) >= 1000) {
-                DB::table('bookmark_tag')->insert($pivotRows);
-                $pivotRows = [];
-            }
+if (count($pivotRows) >= 1000) {
+    // Make sure every bookmark referenced by these pivot rows is
+    // already committed before inserting the pivot rows themselves.
+    if ($bookmarkRows !== []) {
+        DB::table('bookmarks')->insert($bookmarkRows);
+        $bookmarkRows = [];
+    }
+
+    DB::table('bookmark_tag')->insert($pivotRows);
+    $pivotRows = [];
+}
         }
 
         if ($bookmarkRows !== []) {

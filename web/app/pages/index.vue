@@ -5,6 +5,7 @@ const api = useApi()
 
 const search = ref('')
 const activeTag = ref<string | null>(null)
+const showArchived = ref(false)
 const page = ref(1)
 
 const bookmarks = ref<Bookmark[]>([])
@@ -26,6 +27,7 @@ async function loadBookmarks() {
       query: {
         search: search.value || undefined,
         tag: activeTag.value || undefined,
+        archived: showArchived.value ? 1 : undefined,
         page: page.value,
       },
     })
@@ -54,9 +56,23 @@ function selectTag(slug: string | null) {
   loadBookmarks()
 }
 
+function selectArchiveView(next: boolean) {
+  showArchived.value = next
+  page.value = 1
+  loadBookmarks()
+}
+
 function goToPage(next: number) {
   page.value = Math.min(Math.max(1, next), meta.value.last_page)
   loadBookmarks()
+}
+
+async function toggleArchive(bookmark: Bookmark) {
+  const endpoint = bookmark.archived_at ? `/bookmarks/${bookmark.id}/unarchive` : `/bookmarks/${bookmark.id}/archive`
+
+  await api(endpoint, { method: 'PATCH' })
+  await loadTags()
+  await loadBookmarks()
 }
 
 // Debounce so we do not fire a request on every keystroke.
@@ -100,6 +116,14 @@ const formatDate = (iso: string) =>
 
     <main class="content">
       <div class="toolbar">
+        <div class="view-switch">
+          <button :class="{ active: !showArchived }" @click="selectArchiveView(false)">
+            Active
+          </button>
+          <button :class="{ active: showArchived }" @click="selectArchiveView(true)">
+            Archived
+          </button>
+        </div>
         <input
           v-model="search"
           type="search"
@@ -120,14 +144,26 @@ const formatDate = (iso: string) =>
       <ul class="results">
         <li v-for="bookmark in bookmarks" :key="bookmark.id" class="card">
           <div class="card-head">
-            <a :href="bookmark.url" target="_blank" rel="noopener" class="title">
-              {{ bookmark.title }}
-            </a>
-            <span v-if="bookmark.is_pinned" class="pin" title="Pinned">Pinned</span>
+            <div class="card-title-group">
+              <a :href="bookmark.url" target="_blank" rel="noopener" class="title">
+                {{ bookmark.title }}</a>
+              <span v-if="bookmark.is_pinned" class="pin" title="Pinned">Pinned</span>
+              <span v-if="bookmark.archived_at" class="archived" title="Archived">
+                Archived
+              </span>
+            </div>
+
+            <button class="archive-action" @click="toggleArchive(bookmark)">
+              {{ bookmark.archived_at ? 'Unarchive' : 'Archive' }}
+            </button>
           </div>
 
           <p class="meta-line">
             {{ bookmark.domain }} · {{ formatDate(bookmark.created_at) }}
+          </p>
+
+          <p v-if="bookmark.archived_at" class="archive-meta">
+            Archived {{ formatDate(bookmark.archived_at) }}
           </p>
 
           <p v-if="bookmark.description" class="description">
