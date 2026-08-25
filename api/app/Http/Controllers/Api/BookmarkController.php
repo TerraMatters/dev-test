@@ -16,38 +16,45 @@ class BookmarkController extends Controller
      * Paginated bookmark list.
      *
      * Query string:
-     *   ?search=  free text, matches the title or the url
-     *   ?tag=     tag slug
-     *   ?page=    1-based page number
+     *   ?search=    free text, matches the title or the url
+     *   ?tag=       tag slug
+     *   ?page=      1-based page number
+     *   ?archived=  1 to see archived bookmarks instead of active ones
      */
     public function index(Request $request): JsonResponse
     {
-        $bookmarks = Bookmark::query()->with('tags')->get();
+        $query = Bookmark::query();
+
+        if ($request->boolean('archived')) {
+            $query->whereNotNull('archived_at');
+        } else {
+            $query->whereNull('archived_at');
+        }
 
         if ($request->filled('search')) {
             $needle = mb_strtolower((string) $request->input('search'));
 
-            $bookmarks = $bookmarks->filter(function (Bookmark $bookmark) use ($needle) {
-                return str_contains(mb_strtolower($bookmark->title), $needle)
-                    || str_contains(mb_strtolower($bookmark->url), $needle);
+            $query->where(function ($q) use ($needle) {
+                $q->whereRaw('LOWER(title) LIKE ?', ["%{$needle}%"])
+                  ->orWhereRaw('LOWER(url) LIKE ?', ["%{$needle}%"]);
             });
         }
 
         if ($request->filled('tag')) {
             $slug = (string) $request->input('tag');
 
-            $bookmarks = $bookmarks->filter(
-                fn (Bookmark $bookmark) => $bookmark->tags->contains('slug', $slug)
-            );
+            $query->whereHas('tags', fn ($q) => $q->where('slug', $slug));
         }
 
-        $total = $bookmarks->count();
+        $total = $query->count();
         $page = max(1, (int) $request->input('page', 1));
 
-        $items = $bookmarks
+        $items = $query
+            ->with('tags')
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('created_at')
             ->forPage($page, self::PER_PAGE)
-            ->sortByDesc('created_at')
-            ->values();
+            ->get();
 
         return response()->json([
             'data' => BookmarkResource::collection($items),
@@ -57,6 +64,24 @@ class BookmarkController extends Controller
                 'total' => $total,
                 'last_page' => max(1, (int) ceil($total / self::PER_PAGE)),
             ],
+        ]);
+    }
+
+    public function archive(Bookmark $bookmark): JsonResponse
+    {
+        $bookmark->archive();
+
+        return response()->json([
+            'data' => new BookmarkResource($bookmark->fresh('tags')),
+        ]);
+    }
+
+    public function unarchive(Bookmark $bookmark): JsonResponse
+    {
+        $bookmark->unarchive();
+
+        return response()->json([
+            'data' => new BookmarkResource($bookmark->fresh('tags')),
         ]);
     }
 }

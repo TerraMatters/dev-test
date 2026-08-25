@@ -19,6 +19,7 @@ class BookmarkResource extends JsonResource
             'domain' => $this->domain,
             'description' => $this->description,
             'is_pinned' => (bool) $this->is_pinned,
+            'archived_at' => $this->archived_at?->toIso8601String(), // (newly added) Return null if archived_at is null, otherwise return the ISO 8601 string representation of the timestamp
             'created_at' => $this->created_at?->toIso8601String(),
             'tags' => TagResource::collection($this->whenLoaded('tags')),
         ];
